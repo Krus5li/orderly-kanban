@@ -63,6 +63,7 @@
 
   function save() {
     try {
+      DiagramData.syncLineEnds(diagram.nodes);
       localStorage.setItem(storageKey, JSON.stringify(DiagramData.validate(diagram)));
       notice.textContent = "";
       unsavedChanges = false;
@@ -87,6 +88,31 @@
 
   function nodeById(nodeId) {
     return diagram.nodes.find(item => item.id === nodeId);
+  }
+
+  function detachLines(nodeId) {
+    for (const node of diagram.nodes) {
+      if (node.type !== "line") continue;
+      if (node.fromId === nodeId) delete node.fromId;
+      if (node.toId === nodeId) delete node.toId;
+    }
+  }
+
+  function nodeIdAt(clientX, clientY) {
+    if (!document.elementsFromPoint) return null;
+    for (const element of document.elementsFromPoint(clientX, clientY)) {
+      const host = element.closest ? element.closest("[data-node-id]") : null;
+      if (!host) continue;
+      const found = nodeById(host.getAttribute("data-node-id"));
+      if (found && found.type !== "line") return found.id;
+    }
+    return null;
+  }
+
+  function attachTarget(clientX, clientY, blockedIds) {
+    const found = nodeIdAt(clientX, clientY);
+    if (!found || blockedIds.includes(found)) return null;
+    return found;
   }
 
   function setTool(tool) {
@@ -158,6 +184,9 @@
 
   function renderNode(node) {
     const group = svgElement("g", { "data-node-id": node.id });
+    if (interaction && (interaction.kind === "line" || interaction.kind === "endpoint") && interaction.hoverId === node.id) {
+      group.classList.add("connect-target");
+    }
     if (node.type === "rect") {
       group.append(svgElement("rect", { class: "shape-fill hit-target", x: node.x, y: node.y, width: node.w, height: node.h, rx: 4 }));
       if (node.text) appendTextLines(group, node.text, node.x + 8, node.y, "shape-label");
@@ -171,13 +200,9 @@
       }));
       if (node.text) appendTextLines(group, node.text, node.x + 8, node.y + node.h / 2 - 8, "shape-label");
     } else if (node.type === "line") {
-      group.append(svgElement("line", {
-        class: "shape-line hit-target",
-        x1: node.x,
-        y1: node.y,
-        x2: node.x2,
-        y2: node.y2
-      }));
+      const ends = { x1: node.x, y1: node.y, x2: node.x2, y2: node.y2 };
+      group.append(svgElement("line", { class: "shape-line", "marker-end": "url(#arrowhead)", ...ends }));
+      group.append(svgElement("line", { class: "hit-target", ...ends }));
     } else if (node.type === "text") {
       appendTextLines(group, node.text, node.x, node.y, "shape-text");
       const hit = svgElement("rect", { class: "hit-target", x: node.x - 4, y: node.y, width: Math.max(40, node.text.length * 8), height: Math.max(24, node.text.split("\n").length * 18 + 8) });
@@ -222,6 +247,8 @@
         width: Math.abs(node.x2 - node.x) + padding * 2,
         height: Math.abs(node.y2 - node.y) + padding * 2
       }));
+      overlayGroup.append(endpointHandle(node.id, "from", node.x, node.y));
+      overlayGroup.append(endpointHandle(node.id, "to", node.x2, node.y2));
     } else if (node.type === "text") {
       overlayGroup.append(svgElement("rect", {
         class: "selection-box",
@@ -233,20 +260,43 @@
     }
   }
 
+  function endpointHandle(nodeId, end, x, y) {
+    const handle = svgElement("circle", {
+      class: "endpoint-handle",
+      "data-endpoint": end,
+      cx: x,
+      cy: y,
+      r: 6
+    });
+    handle.addEventListener("pointerdown", event => startEndpoint(event, nodeId, end));
+    return handle;
+  }
+
   function renderDraft() {
     const existing = overlayGroup.querySelector("[data-draft]");
     if (existing) existing.remove();
     if (!interaction || interaction.kind !== "create" && interaction.kind !== "line") return;
-    const draft = interaction.kind === "line"
-      ? svgElement("line", {
+    let draft;
+    if (interaction.kind === "line") {
+      let x1 = interaction.x;
+      let y1 = interaction.y;
+      const x2 = interaction.currentX;
+      const y2 = interaction.currentY;
+      if (interaction.fromId) {
+        const from = nodeById(interaction.fromId);
+        if (from) {
+          const point = DiagramData.connectorPoint(from, x2, y2);
+          x1 = point.x;
+          y1 = point.y;
+        }
+      }
+      draft = svgElement("line", {
         class: "draft-preview",
         "data-draft": "true",
-        x1: interaction.x,
-        y1: interaction.y,
-        x2: interaction.currentX,
-        y2: interaction.currentY
-      })
-      : svgElement("rect", {
+        "marker-end": "url(#arrowhead)",
+        x1, y1, x2, y2
+      });
+    } else draft = svgElement("rect", {
         class: "draft-preview",
         "data-draft": "true",
         ...normalizeBox(interaction.x, interaction.y, interaction.currentX, interaction.currentY)
@@ -268,7 +318,9 @@
 
   function deleteSelected() {
     if (!selectedId) return;
-    diagram.nodes = diagram.nodes.filter(node => node.id !== selectedId);
+    const removed = selectedId;
+    diagram.nodes = diagram.nodes.filter(node => node.id !== removed);
+    detachLines(removed);
     selectedId = null;
     save();
   }
@@ -313,7 +365,9 @@
 
     if (currentTool === "select") {
       if (nodeId) {
+        const selected = nodeById(nodeId);
         selectNode(nodeId);
+        if (selected.type === "line" && (selected.fromId || selected.toId)) return;
         interaction = {
           kind: "move",
           nodeId,
@@ -345,11 +399,32 @@
         x: world.x,
         y: world.y,
         currentX: world.x,
-        currentY: world.y
+        currentY: world.y,
+        fromId: currentTool === "line" ? nodeIdAt(event.clientX, event.clientY) : null,
+        hoverId: null
       };
       canvasWrap.setPointerCapture(event.pointerId);
       renderDraft();
     }
+  }
+
+  function startEndpoint(event, nodeId, end) {
+    event.stopPropagation();
+    event.preventDefault();
+    const line = nodeById(nodeId);
+    interaction = {
+      kind: "endpoint",
+      nodeId,
+      end,
+      hoverId: null,
+      originX: line.x,
+      originY: line.y,
+      originX2: line.x2,
+      originY2: line.y2,
+      fromId: line.fromId,
+      toId: line.toId
+    };
+    canvasWrap.setPointerCapture(event.pointerId);
   }
 
   function startResize(event, nodeId) {
@@ -388,6 +463,7 @@
         node.x2 = interaction.originX2 + dx;
         node.y2 = interaction.originY2 + dy;
       }
+      DiagramData.syncLineEnds(diagram.nodes);
       markUnsaved();
       render();
       return;
@@ -398,6 +474,25 @@
       const dy = world.y - interaction.startY;
       node.w = Math.max(MIN_SIZE, interaction.originW + dx);
       node.h = Math.max(MIN_SIZE, interaction.originH + dy);
+      DiagramData.syncLineEnds(diagram.nodes);
+      markUnsaved();
+      render();
+      return;
+    }
+    if (interaction.kind === "endpoint") {
+      const line = nodeById(interaction.nodeId);
+      if (interaction.end === "from") {
+        delete line.fromId;
+        line.x = world.x;
+        line.y = world.y;
+      } else {
+        delete line.toId;
+        line.x2 = world.x;
+        line.y2 = world.y;
+      }
+      DiagramData.syncLineEnds(diagram.nodes);
+      const blocked = interaction.end === "from" ? line.toId : line.fromId;
+      interaction.hoverId = attachTarget(event.clientX, event.clientY, [line.id, blocked].filter(Boolean));
       markUnsaved();
       render();
       return;
@@ -405,7 +500,10 @@
     if (interaction.kind === "create" || interaction.kind === "line") {
       interaction.currentX = world.x;
       interaction.currentY = world.y;
-      renderDraft();
+      if (interaction.kind === "line") {
+        interaction.hoverId = attachTarget(event.clientX, event.clientY, [interaction.fromId].filter(Boolean));
+      }
+      render();
     }
   }
 
@@ -423,6 +521,22 @@
       return;
     }
     if (interaction.kind === "move" || interaction.kind === "resize") {
+      interaction = null;
+      save();
+      return;
+    }
+    if (interaction.kind === "endpoint") {
+      const line = nodeById(interaction.nodeId);
+      if (line) {
+        const blocked = interaction.end === "from" ? line.toId : line.fromId;
+        const target = attachTarget(event.clientX, event.clientY, [line.id, blocked].filter(Boolean));
+        if (interaction.end === "from") {
+          if (target) line.fromId = target;
+          else delete line.fromId;
+        } else if (target) line.toId = target;
+        else delete line.toId;
+        DiagramData.syncLineEnds(diagram.nodes);
+      }
       interaction = null;
       save();
       return;
@@ -448,8 +562,12 @@
       const dx = interaction.currentX - interaction.x;
       const dy = interaction.currentY - interaction.y;
       if (Math.hypot(dx, dy) >= MIN_SIZE) {
+        const toId = attachTarget(event.clientX, event.clientY, [interaction.fromId].filter(Boolean));
         const line = { id: id(), type: "line", x: interaction.x, y: interaction.y, x2: interaction.currentX, y2: interaction.currentY };
+        if (interaction.fromId) line.fromId = interaction.fromId;
+        if (toId) line.toId = toId;
         diagram.nodes.push(line);
+        DiagramData.syncLineEnds(diagram.nodes);
         selectedId = line.id;
       }
       interaction = null;
@@ -471,12 +589,12 @@
 
   canvasWrap.addEventListener("pointerdown", event => {
     canvasWrap.focus();
-    if (event.target.closest("[data-resize-handle]")) return;
+    if (event.target.closest("[data-resize-handle]") || event.target.closest("[data-endpoint]")) return;
     if (event.target.closest("[data-node-id]") && currentTool === "select" && event.button === 0) {
       startInteraction(event);
       return;
     }
-    if (event.target.closest("[data-node-id]") && currentTool !== "select") return;
+    if (event.target.closest("[data-node-id]") && currentTool !== "select" && currentTool !== "line") return;
     startInteraction(event);
   });
 
@@ -512,6 +630,19 @@
       deleteSelected();
     }
     if (event.key === "Escape") {
+      if (interaction?.kind === "endpoint") {
+        const line = nodeById(interaction.nodeId);
+        if (line) {
+          line.x = interaction.originX;
+          line.y = interaction.originY;
+          line.x2 = interaction.originX2;
+          line.y2 = interaction.originY2;
+          if (interaction.fromId) line.fromId = interaction.fromId;
+          else delete line.fromId;
+          if (interaction.toId) line.toId = interaction.toId;
+          else delete line.toId;
+        }
+      }
       interaction = null;
       selectedId = null;
       render();
@@ -532,6 +663,7 @@
       markUnsaved();
       node.text = textForm.elements.text.value;
       if (node.type === "text" && !node.text.trim()) {
+        detachLines(node.id);
         diagram.nodes = diagram.nodes.filter(item => item.id !== node.id);
         selectedId = null;
       }

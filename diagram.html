@@ -37,10 +37,15 @@
         <button type="button" class="tool-button" data-tool="line" aria-pressed="false">Line</button>
         <button type="button" class="tool-button" data-tool="text" aria-pressed="false">Text</button>
       </div>
-      <p class="diagram-hint">Drag to draw shapes or lines. Hold Space and drag to pan. Scroll to zoom. Delete removes the selection.</p>
+      <p class="diagram-hint">Drag to draw shapes or arrows. Start or end on a shape to attach the arrow. Hold Space and drag to pan. Scroll to zoom. Delete removes the selection.</p>
     </section>
     <section id="canvas-wrap" class="diagram-canvas-wrap" tabindex="0" aria-label="Diagram canvas">
       <svg id="diagram-svg" class="diagram-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+            <path d="M0,0 L10,5 L0,10 Z" class="arrowhead"></path>
+          </marker>
+        </defs>
         <rect class="diagram-surface" width="100%" height="100%" fill="transparent"></rect>
         <g id="viewport-group"></g>
         <g id="overlay-group"></g>

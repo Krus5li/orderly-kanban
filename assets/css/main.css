@@ -201,6 +201,19 @@ dialog form { display: grid; gap: 16px; }
 .dialog-heading { display: flex; justify-content: space-between; align-items: start; }
 .dialog-actions { justify-content: end; margin-top: 4px; }
 
+/* Backlog and Archive windows */
+dialog.lane-dialog { width: min(640px, calc(100% - 32px)); }
+.lane-dialog-body { display: grid; gap: 16px; }
+.lane-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.lane-filters label { flex: 1; min-width: 160px; }
+.lane-list { display: grid; gap: 8px; max-height: min(50vh, 420px); overflow: auto; }
+.lane-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid #e7eaf1; border-radius: 9px; padding: 10px 12px; background: white; }
+.lane-main { min-width: 0; flex: 1; }
+.lane-main .card-title { margin: 0 0 6px; }
+.lane-main .card-meta { margin: 0; }
+.lane-actions { flex-shrink: 0; }
+.lane-actions .secondary { padding: 6px 10px; font-size: 12px; }
+
 /* Ticket read-only view (#ticket-view-dialog) */
 .ticket-view { display: grid; gap: 16px; }
 .ticket-view-fields { margin: 0; display: grid; gap: 14px; }
@@ -226,6 +239,7 @@ dialog form { display: grid; gap: 16px; }
 [data-theme="dark"] .save-button:hover { filter: brightness(1.05); }
 [data-theme="dark"] input::placeholder, [data-theme="dark"] textarea::placeholder { color: #b1bed1; }
 [data-theme="dark"] .column { background: #182334; border-color: #35445a; }
+[data-theme="dark"] .lane-row { background: #182334; border-color: #35445a; }
 [data-theme="dark"] .badge { background: #314057; color: #e5eaf4; }
 [data-theme="dark"] .tag { background: #343e68; color: #d3dcff; }
 [data-theme="dark"] .board-file-label { color: #97a7bc; }
@@ -267,4 +281,5 @@ dialog form { display: grid; gap: 16px; }
   main { padding-inline: 16px; }
   .form-grid, .ticket-view-grid { grid-template-columns: 1fr; }
   .board { grid-auto-columns: minmax(260px, 85%); }
+  .lane-row { align-items: stretch; flex-direction: column; }
 }

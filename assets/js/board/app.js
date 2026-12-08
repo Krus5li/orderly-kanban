@@ -105,8 +105,12 @@
   }
 
   function refreshFilter(select, field, label) {
+    refreshFilterFrom(select, uniqueFieldValues(field), label);
+  }
+
+  function refreshFilterFrom(select, values, label) {
+    if (!select) return;
     const selected = select.value;
-    const values = uniqueFieldValues(field);
     select.replaceChildren(option("", label), ...values.map(value => option(value, value)));
     if (values.includes(selected)) select.value = selected;
   }
@@ -149,6 +153,23 @@
       if (![...select.options].some(item => item.value === value)) select.insertBefore(option(value, value), marker);
       select.value = value;
     });
+  }
+
+  function isBacklogColumn(column) {
+    return column.name.trim().toLocaleLowerCase() === "backlog";
+  }
+
+  function isToDoColumn(column) {
+    return /^to[-\s]?do$/i.test(column.name.trim());
+  }
+
+  function columnFor(ticket) {
+    return board.columns.find(column => column.id === ticket.columnId);
+  }
+
+  function isBacklogTicket(ticket) {
+    const column = columnFor(ticket);
+    return Boolean(column && isBacklogColumn(column));
   }
 
   function columnTagClass(columnName) {
@@ -253,20 +274,96 @@
     return handle;
   }
 
+  function ticketText(ticket) {
+    return [ticket.title, ticket.description, ticket.project, ticket.increment, ticket.owner, ticket.dueDate].join(" ").toLocaleLowerCase();
+  }
+
   function matches(ticket) {
     const query = $("search").value.trim().toLocaleLowerCase();
-    const text = [ticket.title, ticket.description, ticket.project, ticket.increment, ticket.owner, ticket.dueDate].join(" ").toLocaleLowerCase();
-    return (!query || text.includes(query)) &&
+    return (!query || ticketText(ticket).includes(query)) &&
       (!$("project-filter").value || ticket.project === $("project-filter").value) &&
       (!$("increment-filter").value || ticket.increment === $("increment-filter").value);
+  }
+
+  function backlogMatches(ticket) {
+    const search = $("backlog-search");
+    const project = $("backlog-project-filter");
+    const query = search ? search.value.trim().toLocaleLowerCase() : "";
+    const projectValue = project ? project.value : "";
+    return (!query || ticketText(ticket).includes(query)) && (!projectValue || ticket.project === projectValue);
   }
 
   function render() {
     refreshFilter($("project-filter"), "project", "All projects");
     refreshFilter($("increment-filter"), "increment", "All increments");
-    const visible = board.tickets.filter(matches);
-    $("ticket-count").textContent = visible.length + " of " + board.tickets.length + (board.tickets.length === 1 ? " ticket" : " tickets");
-    $("board").replaceChildren(...board.columns.map(column => renderColumn(column, visible)));
+    const onBoard = board.tickets.filter(ticket => !ticket.archived && !isBacklogTicket(ticket));
+    const backlog = board.tickets.filter(ticket => !ticket.archived && isBacklogTicket(ticket));
+    const archived = board.tickets.filter(ticket => ticket.archived);
+    const visible = onBoard.filter(matches);
+    $("ticket-count").textContent = visible.length + " of " + onBoard.length + " on board · " + backlog.length + " backlog · " + archived.length + " archived";
+    const backlogButton = $("backlog-button");
+    const archiveButton = $("archive-button");
+    if (backlogButton) backlogButton.textContent = "Backlog (" + backlog.length + ")";
+    if (archiveButton) archiveButton.textContent = "Archive (" + archived.length + ")";
+    const columns = board.columns.filter(column => !isBacklogColumn(column));
+    if (!columns.length) $("board").replaceChildren(node("p", "empty", "No columns on the board. Open Backlog to see pending tickets."));
+    else $("board").replaceChildren(...columns.map(column => renderColumn(column, visible)));
+    const backlogProjects = [...new Set(backlog.map(ticket => ticket.project).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    refreshFilterFrom($("backlog-project-filter"), backlogProjects, "All projects");
+    const visibleBacklog = backlog.filter(backlogMatches);
+    const backlogMessage = backlog.length ? "No backlog tickets match the search or project." : "The backlog is empty.";
+    renderLane($("backlog-list"), visibleBacklog, backlogMessage, ticket => [
+      button("Move to To Do", "Move " + ticket.title + " to To Do", () => moveToToDo(ticket), "secondary")
+    ]);
+    renderLane($("archive-list"), archived.filter(matches), archived.length ? "No archived tickets match the current filters." : "The archive is empty.", ticket => [
+      button("Restore", "Restore " + ticket.title, () => setArchived(ticket, false), "secondary")
+    ]);
+  }
+
+  function renderLane(container, tickets, emptyMessage, actionsFor) {
+    if (!container) return;
+    if (!tickets.length) {
+      container.replaceChildren(node("p", "empty", emptyMessage));
+      return;
+    }
+    container.replaceChildren(...tickets.map(ticket => renderLaneRow(ticket, actionsFor(ticket))));
+  }
+
+  function renderLaneRow(ticket, actions) {
+    const row = node("article", "lane-row");
+    const main = node("div", "lane-main");
+    const title = node("button", "card-title", ticket.title);
+    title.type = "button";
+    title.addEventListener("click", () => openTicketView(ticket));
+    main.append(title);
+    const column = columnFor(ticket);
+    const meta = node("div", "card-meta");
+    if (column) meta.append(node("span", "tag " + columnTagClass(column.name), column.name));
+    if (ticket.project) meta.append(node("span", "tag", ticket.project));
+    if (ticket.increment) meta.append(node("span", "tag", ticket.increment));
+    if (meta.childElementCount) main.append(meta);
+    const actionBar = node("div", "lane-actions");
+    actions.forEach(action => actionBar.append(action));
+    row.append(main, actionBar);
+    return row;
+  }
+
+  function moveToToDo(ticket) {
+    const destination = board.columns.find(isToDoColumn);
+    if (!destination) {
+      notice.textContent = "Add a To Do column to move tickets out of the backlog.";
+      return;
+    }
+    if (ticket.columnId === destination.id) return;
+    ticket.columnId = destination.id;
+    save();
+  }
+
+  function setArchived(ticket, archived) {
+    ticket.archived = archived;
+    const archiveButton = $("view-archive-button");
+    if (archiveButton && viewingTicket && viewingTicket.id === ticket.id) archiveButton.textContent = archived ? "Restore" : "Archive";
+    save();
   }
 
   function button(text, label, action, className) {
@@ -323,7 +420,9 @@
     $("view-owner").textContent = displayValue(ticket.owner);
     $("view-due-date").textContent = displayValue(ticket.dueDate);
     $("view-column").textContent = column ? column.name : "Unknown";
-    ticketViewDialog.showModal();
+    const archiveButton = $("view-archive-button");
+    if (archiveButton) archiveButton.textContent = ticket.archived ? "Restore" : "Archive";
+    if (!ticketViewDialog.open) ticketViewDialog.showModal();
   }
 
   function renderTicket(ticket) {
@@ -366,6 +465,7 @@
     }
     const actions = node("div", "card-actions");
     actions.append(button("Edit", "Edit " + ticket.title, () => openTicket(ticket)),
+      button("Archive", "Archive " + ticket.title, () => setArchived(ticket, true)),
       button("Delete", "Delete " + ticket.title, () => {
         if (confirm('Delete ticket "' + ticket.title + '"?')) {
           board.tickets = board.tickets.filter(item => item.id !== ticket.id);
@@ -397,6 +497,7 @@
       ticketForm.elements.title.reportValidity();
       return;
     }
+    const existing = editingTicket ? board.tickets.find(item => item.id === editingTicket) : null;
     const ticket = {
       id: editingTicket || id(),
       title,
@@ -405,7 +506,8 @@
       increment: ticketForm.elements.increment.value.trim(),
       owner: ticketForm.elements.owner.value === quickPickNew ? "" : ticketForm.elements.owner.value.trim(),
       dueDate: ticketForm.elements.dueDate.value,
-      columnId: ticketForm.elements.columnId.value
+      columnId: ticketForm.elements.columnId.value,
+      archived: existing ? existing.archived === true : false
     };
     if (editingTicket) board.tickets[board.tickets.findIndex(item => item.id === editingTicket)] = ticket;
     else board.tickets.push(ticket);
@@ -473,10 +575,19 @@
     ticketViewDialog.close();
     if (ticket) openTicket(ticket);
   });
+  $("view-archive-button")?.addEventListener("click", () => {
+    if (!viewingTicket) return;
+    const ticket = board.tickets.find(item => item.id === viewingTicket.id);
+    if (ticket) setArchived(ticket, !ticket.archived);
+  });
+  $("backlog-button")?.addEventListener("click", () => $("backlog-dialog").showModal());
+  $("archive-button")?.addEventListener("click", () => $("archive-dialog").showModal());
   document.querySelectorAll(".close-dialog").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
   $("search").addEventListener("input", render);
   $("project-filter").addEventListener("change", render);
   $("increment-filter").addEventListener("change", render);
+  $("backlog-search")?.addEventListener("input", render);
+  $("backlog-project-filter")?.addEventListener("change", render);
 
   $("export-button").addEventListener("click", async () => {
     try {

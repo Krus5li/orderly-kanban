@@ -32,9 +32,11 @@
       <label class="search">Search <input id="search" type="search" placeholder="Search tickets..."></label>
       <label>Project <span class="select-wrap"><select id="project-filter"><option value="">All projects</option></select></span></label>
       <label>Increment <span class="select-wrap"><select id="increment-filter"><option value="">All increments</option></select></span></label>
+      <button id="backlog-button" class="secondary" type="button">Backlog (0)</button>
+      <button id="archive-button" class="secondary" type="button">Archive (0)</button>
       <button id="add-column" class="secondary">+ Add column</button>
     </section>
-    <div class="board-heading"><div><h2>Your board</h2><p>Click a ticket title to view details, drag between columns, or use Edit to change fields.</p></div><span id="ticket-count"></span></div>
+    <div class="board-heading"><div><h2>Your board</h2><p>Click a ticket title to view details, drag between columns, or use Edit to change fields. Pending work stays in Backlog, and finished work can be archived.</p></div><span id="ticket-count"></span></div>
     <section id="board" class="board" aria-label="Kanban board"></section>
   </main>
   <dialog id="ticket-dialog">
@@ -74,6 +76,7 @@
         <div class="ticket-view-row"><dt>Column</dt><dd id="view-column"></dd></div>
       </dl>
       <div class="dialog-actions">
+        <button type="button" id="view-archive-button" class="secondary">Archive</button>
         <button type="button" class="secondary close-dialog">Close</button>
         <button type="button" id="view-edit-button">Edit ticket</button>
       </div>
@@ -85,6 +88,30 @@
       <label>Column name <input name="name" required maxlength="100" autofocus></label>
       <div class="dialog-actions"><button type="button" class="secondary close-dialog">Cancel</button><button type="submit">Save column</button></div>
     </form>
+  </dialog>
+  <dialog id="backlog-dialog" class="lane-dialog" aria-labelledby="backlog-dialog-title">
+    <div class="lane-dialog-body">
+      <div class="dialog-heading">
+        <div><p class="eyebrow">YOUR BOARD</p><h2 id="backlog-dialog-title">Backlog</h2><p class="subtitle">These tickets stay off the board until you move them to To Do.</p></div>
+        <button type="button" class="icon-button close-dialog" aria-label="Close">×</button>
+      </div>
+      <div class="lane-filters">
+        <label class="search">Search <input id="backlog-search" type="search" placeholder="Search backlog..."></label>
+        <label>Project <span class="select-wrap"><select id="backlog-project-filter"><option value="">All projects</option></select></span></label>
+      </div>
+      <div id="backlog-list" class="lane-list"></div>
+      <div class="dialog-actions"><button type="button" class="secondary close-dialog">Close</button></div>
+    </div>
+  </dialog>
+  <dialog id="archive-dialog" class="lane-dialog" aria-labelledby="archive-dialog-title">
+    <div class="lane-dialog-body">
+      <div class="dialog-heading">
+        <div><p class="eyebrow">YOUR BOARD</p><h2 id="archive-dialog-title">Archive</h2><p class="subtitle">Archived tickets keep their column. Restore puts them back on the board or in Backlog.</p></div>
+        <button type="button" class="icon-button close-dialog" aria-label="Close">×</button>
+      </div>
+      <div id="archive-list" class="lane-list"></div>
+      <div class="dialog-actions"><button type="button" class="secondary close-dialog">Close</button></div>
+    </div>
   </dialog>
   <dialog id="delete-column-dialog">
     <form id="delete-column-form">

@@ -24,7 +24,7 @@ README.md, ARCHITECTURE.md
 
 ## Board data and persistence
 
-The board is `{ columns: [...], tickets: [...] }`. Columns have `id` and `name`. Tickets have `id`, `columnId`, `title`, `project`, `increment`, `description`, `owner`, `dueDate` (all strings; title required; due date `YYYY-MM-DD` when set).
+The board is `{ columns: [...], tickets: [...] }`. Columns have `id` and `name`. Tickets have `id`, `columnId`, `title`, `project`, `increment`, `description`, `owner`, `dueDate` (all strings; title required; due date `YYYY-MM-DD` when set) and `archived` (`true` or `false`; missing values become `false` on validate). A column named `Backlog` (any capitalization) is not drawn on the board.
 
 | Key | Purpose |
 |-----|---------|
@@ -48,8 +48,9 @@ Startup loads and validates saved JSON; on failure, warns and uses a new default
 
 ## Interface flow (board)
 
-- `render()` — filter dropdowns, search, ticket count, rebuild columns.
-- `renderColumn()` / `renderTicket()` — cards, drag-and-drop, column drop targets.
+- `render()` — filter dropdowns, search, ticket count, rebuild columns except any column named Backlog. Archived tickets are omitted from the board and from the Backlog list.
+- `renderColumn()` / `renderTicket()` — cards, drag-and-drop, column drop targets. **Archive** sets `ticket.archived`.
+- `renderLane()` — fills `#backlog-list` and `#archive-list`. Backlog search (`#backlog-search`) and project (`#backlog-project-filter`) are separate from the board toolbar. **Move to To Do** uses the first column whose name is `To Do` (`to do`, `to-do`, or `todo`). **Restore** clears `archived`.
 - `renderTicket()` — `.card-title` button opens `openTicketView()`; drag sets `titleClickAllowed = false` until `dragend`. Column tag class from `columnTagClass(columnName)` (`tag-column-todo`, `tag-column-progress`, `tag-column-done`, `tag-column-other`).
 - `openTicketView()` — fills `#ticket-view-dialog` (`displayValue()` for empty → `—`).
 - `openTicket()` — edit dialog; `populateTicketSuggestions(ticket)` builds project/owner `<select>` options; `quickPickNew` (`__new__`) + **Add new…** uses `prompt()` to add an option.
@@ -58,15 +59,15 @@ Startup loads and validates saved JSON; on failure, warns and uses a new default
 
 ## CSV format and `BoardData`
 
-Header: `type,id,name,column_id,title,project,increment,description,owner,due_date,position`. One `board` row with version `1`; `column` / `ticket` rows with consecutive positions. See `data.js` for `validate`, `exportCsv`, `importCsv`, `parseRows`, `encode`.
+Header: `type,id,name,column_id,title,project,increment,description,owner,due_date,position,archived`. Export writes one `board` row with version `2`. Import also accepts version `1` without the `archived` column; those tickets load with `archived: false`. `column` / `ticket` rows use consecutive positions. A column row leaves `archived` empty. A ticket row sets it to `true` or `false`. See `data.js` for `validate`, `exportCsv`, `importCsv`, `parseRows`, `encode`.
 
 ## Diagram data and persistence
 
-Versioned JSON: `viewport`, `nodes[]` (`rect`, `ellipse`, `text`, `line`). Storage key `orderly-diagram-v1`. `markUnsaved()` during drags/pans before `save()` completes; same `beforeunload` pattern as failed persistence.
+Versioned JSON: `viewport`, `nodes[]` (`rect`, `ellipse`, `text`, `line`). A line may include `fromId` and `toId` for a rectangle, ellipse, or text node. `connectorPoint()` finds the border facing the other end, and `syncLineEnds()` writes those points back to `x`, `y`, `x2`, and `y2`. Deleting a shape clears those ids and keeps the last coordinates. Storage key `orderly-diagram-v1`. `markUnsaved()` during drags/pans before `save()` completes; same `beforeunload` pattern as failed persistence.
 
 ## Styling (`assets/css/main.css`)
 
-CSS is grouped with banner comments (Base, Typography, Buttons, Header, Notices, Toolbar, Form controls, **Select / `.select-wrap`**, Board layout, Columns, **Ticket cards**, **Dialogs** including `.ticket-view-*`, Dark theme, Responsive). Diagram-specific rules stay in `diagram.css`.
+CSS is grouped with banner comments (Base, Typography, Buttons, Header, Notices, Toolbar, Form controls, **Select / `.select-wrap`**, Board layout, Columns, **Ticket cards**, **Dialogs** including `.ticket-view-*` and `.lane-*` for Backlog and Archive, Dark theme, Responsive). Diagram-specific rules stay in `diagram.css`.
 
 Native `<select>` elements used in the UI are wrapped in `<span class="select-wrap">` for a custom chevron rail; hover highlight is on the chevron, not the whole field. Board header uses `.load-button` / `.save-button` for Load and Save.
 

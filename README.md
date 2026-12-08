@@ -27,7 +27,9 @@ Create tickets with **+ New ticket**; only a **title** is required. **Click a ti
 
 Cards show a **colored column tag** from the column name (for example yellow for In Progress, green for Done). While dragging, the card stays clearly visible with a stronger shadow.
 
-Search and **Project** / **Increment** filters narrow the board. Add, rename, or delete columns with column controls; deleting a column that has tickets asks where to move them.
+Search and **Project** / **Increment** filters narrow the board and the Archive window. The Backlog window has its own search box and **Project** filter. Add, rename, or delete columns with column controls; deleting a column that has tickets asks where to move them.
+
+A column named **Backlog** is kept off the board. **Backlog (n)** opens it. **Move to To Do** sends a ticket to the column named To Do. **Archive** on a card, or in the ticket view, hides that ticket while keeping its column. **Archive (n)** lists those tickets, and **Restore** puts them back. The count under the heading shows how many tickets are on the board, in the backlog, and in the archive.
 
 **Switch to dark mode** / **Switch to light mode** toggles the theme for both board and diagrams in this browser (`orderly-theme` in local storage; not in CSV).
 
@@ -44,7 +46,7 @@ On browsers without file linking, **Save** downloads CSV and **Load** uses the f
 
 ## Diagrams
 
-Open **Diagrams** from the header (or `diagram.html`). Draw rectangles, ellipses, lines, and text on an infinite SVG canvas. **Select** to move or resize; double-click shapes to edit text; **Delete** removes the selection; hold **Space** and drag to pan; scroll to zoom.
+Open **Diagrams** from the header (or `diagram.html`). Draw rectangles, ellipses, arrows, and text on an infinite SVG canvas. **Select** to move or resize; double-click shapes to edit text; **Delete** removes the selection; hold **Space** and drag to pan; scroll to zoom. Start or finish an arrow on a shape to attach that end. Moving the shape keeps the arrow on the facing edge. Drag the round handles to attach or detach an end.
 
 Diagram state is stored separately (`orderly-diagram-v1`). **Export JSON** / **Import JSON** back up diagram data.
 
@@ -58,7 +60,7 @@ Storage is per browser, device, and origin. `file:` URLs may behave differently.
 
 Collaboration is manual: share the latest CSV export. There is no live sync or merge. CSV can contain private data; be careful opening untrusted CSV in spreadsheets (formula injection).
 
-The CSV format uses version `1` with `board`, `column`, and `ticket` rows. See [ARCHITECTURE.md](ARCHITECTURE.md) for the header and validation rules.
+The CSV format exports version `2` and adds an `archived` column (`true` or `false`). Version `1` files still load; those tickets are not archived. See [ARCHITECTURE.md](ARCHITECTURE.md) for the header and validation rules.
 
 ## Tests
 
