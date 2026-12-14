@@ -1,35 +1,53 @@
 .diagram-main { display: flex; flex-direction: column; gap: 12px; min-height: calc(100vh - 120px); }
 .diagram-toolbar { background: white; border: 1px solid #e6eaf1; border-radius: 12px; padding: 14px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
 .tool-group { display: flex; flex-wrap: wrap; gap: 8px; }
-.tool-button { background: white; color: #38455b; border-color: #dce2eb; }
+.tool-button { background: white; color: #38455b; border-color: #dce2eb; padding: 8px 12px; }
 .tool-button[aria-pressed="true"] { background: #5367d9; color: white; border-color: #5367d9; }
-.diagram-hint { margin: 0; color: #788599; font-size: 12px; max-width: 560px; }
-.diagram-canvas-wrap { flex: 1; min-height: 480px; background: white; border: 1px solid #e6eaf1; border-radius: 12px; overflow: hidden; cursor: crosshair; outline: none; }
+.tool-button:disabled { opacity: 0.45; cursor: default; }
+.swatches { align-items: center; }
+.swatch { width: 28px; height: 28px; padding: 0; border-radius: 6px; border: 1px solid #c5ceda; background: white; }
+.swatch-default { width: auto; padding: 0 8px; font-size: 12px; color: #38455b; background: white; }
+.diagram-hint { margin: 0; color: #788599; font-size: 12px; flex-basis: 100%; }
+.diagram-canvas-wrap { position: relative; flex: 1; min-height: 480px; background: white; border: 1px solid #e6eaf1; border-radius: 12px; overflow: hidden; cursor: crosshair; outline: none; }
 .diagram-canvas-wrap[data-tool="select"] { cursor: default; }
 .diagram-canvas-wrap[data-tool="pan"], .diagram-canvas-wrap[data-panning="true"] { cursor: grab; }
 .diagram-canvas-wrap[data-panning="active"] { cursor: grabbing; }
-.diagram-svg { display: block; width: 100%; height: 100%; min-height: 480px; touch-action: none; user-select: none; }
+.diagram-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; user-select: none; }
 .diagram-surface { pointer-events: all; }
 .shape-fill { fill: #f8faff; stroke: #5367d9; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .shape-line { fill: none; stroke: #5367d9; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
 .shape-text { fill: #202b3c; font-size: 14px; font-family: inherit; pointer-events: none; }
-.shape-label { fill: #38455b; font-size: 13px; font-family: inherit; pointer-events: none; }
+.shape-label, .line-label { fill: #38455b; font-size: 13px; font-family: inherit; pointer-events: none; }
+.line-label { font-size: 12px; }
 .selection-box { fill: none; stroke: #7183e7; stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.marquee { fill: #5367d922; stroke: #5367d9; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 .resize-handle { fill: white; stroke: #5367d9; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: nwse-resize; }
 .endpoint-handle { fill: white; stroke: #5367d9; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move; }
-.arrowhead { fill: #5367d9; }
+.arrowhead { fill: context-stroke; }
 .connect-target .shape-fill { stroke-width: 3; }
 .connect-target .shape-text { font-weight: 700; }
 .hit-target { fill: transparent; stroke: transparent; stroke-width: 12; vector-effect: non-scaling-stroke; pointer-events: all; }
 .shape-fill.hit-target { fill: #f8faff; stroke: #5367d9; stroke-width: 2; }
 .draft-preview { fill: #5367d922; stroke: #5367d9; stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.diagram-image { pointer-events: all; }
+.grid-line { stroke: #d5ddec; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+.grid-major { stroke: #b7c3d6; }
+.measure-label { fill: #38455b; font-size: 12px; font-family: inherit; pointer-events: none; }
+.rich-tools[hidden], .rich-editor[hidden] { display: none; }
+.rich-tools { display: flex; gap: 8px; align-items: center; }
+.rich-tools .font-size { width: auto; flex-direction: row; align-items: center; margin: 0; }
+.rich-tools select { width: 72px; padding: 6px 8px; }
+.rich-editor { min-height: 96px; padding: 8px; border: 1px solid #dce2eb; border-radius: 8px; background: white; color: #202b3c; white-space: pre-wrap; }
 [data-theme="dark"] .diagram-toolbar, [data-theme="dark"] .diagram-canvas-wrap { background: #1e293b; border-color: #3a4960; }
-[data-theme="dark"] .tool-button { background: #263449; color: #e5eaf4; border-color: #526179; }
+[data-theme="dark"] .tool-button, [data-theme="dark"] .swatch-default { background: #263449; color: #e5eaf4; border-color: #526179; }
 [data-theme="dark"] .tool-button[aria-pressed="true"] { background: #5367d9; color: white; }
+[data-theme="dark"] .swatch { border-color: #526179; }
 [data-theme="dark"] .diagram-hint { color: #bac6d8; }
 [data-theme="dark"] .shape-fill, [data-theme="dark"] .shape-fill.hit-target { fill: #263449; stroke: #9aafff; stroke-width: 2; }
 [data-theme="dark"] .shape-line, [data-theme="dark"] .resize-handle, [data-theme="dark"] .endpoint-handle { stroke: #9aafff; }
-[data-theme="dark"] .arrowhead { fill: #9aafff; }
-[data-theme="dark"] .shape-text, [data-theme="dark"] .shape-label { fill: #e5eaf4; }
+[data-theme="dark"] .shape-text, [data-theme="dark"] .shape-label, [data-theme="dark"] .line-label, [data-theme="dark"] .measure-label { fill: #e5eaf4; }
+[data-theme="dark"] .grid-line { stroke: #3a4960; }
+[data-theme="dark"] .grid-major { stroke: #526179; }
+[data-theme="dark"] .rich-editor { background: #263449; color: #e5eaf4; border-color: #526179; }
 [data-theme="dark"] .selection-box { stroke: #aebafa; }
 [data-theme="dark"] .resize-handle, [data-theme="dark"] .endpoint-handle { fill: #1e293b; }

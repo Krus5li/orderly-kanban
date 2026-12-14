@@ -12,7 +12,7 @@ assets/
   icons/favicon.svg
   js/board/data.js             # BoardData: validate, exportCsv, importCsv
   js/board/app.js              # Kanban UI, file linking, ticket view
-  js/diagram/data.js           # DiagramData: validate, exportJson, importJson
+  js/diagram/data.js           # DiagramData: validate, connectors, align, paste
   js/diagram/app.js            # SVG canvas UI
 data/                        # Optional sample CSV; app does not read this path automatically
 tests/
@@ -63,7 +63,7 @@ Header: `type,id,name,column_id,title,project,increment,description,owner,due_da
 
 ## Diagram data and persistence
 
-Versioned JSON: `viewport`, `nodes[]` (`rect`, `ellipse`, `text`, `line`). A line may include `fromId` and `toId` for a rectangle, ellipse, or text node. `connectorPoint()` finds the border facing the other end, and `syncLineEnds()` writes those points back to `x`, `y`, `x2`, and `y2`. Deleting a shape clears those ids and keeps the last coordinates. Storage key `orderly-diagram-v1`. `markUnsaved()` during drags/pans before `save()` completes; same `beforeunload` pattern as failed persistence.
+Versioned JSON stays at version 1: `viewport`, `nodes[]` (`rect`, `ellipse`, `diamond`, `text`, `image`, `line`). Shapes may include optional `fill` and `stroke` (`#rrggbb`). A text node or shape may include `runs` (`{ text, bold?, italic?, underline?, size? }[]`) that join to the same plain `text`. `size` is a font size from 8 to 96. Arrow labels stay plain. An image node stores `x`, `y`, `w`, `h`, and a `data:image` `src` (png, jpeg, gif, or webp, capped around 1.5 million characters). A line may include `fromId` and `toId` for a rectangle, ellipse, diamond, image, or text node, optional `route` (`straight`, `elbow`, or `auto`; omitted means straight), optional `label`, and optional `stroke`. `connectorPoint()` finds the border facing the other end (diamond edges use the diamond scale, not the bounding box). `elbowPoints()` returns the vertical-then-horizontal polyline. `autoRoutePoints()` leaves the facing side of each connected shape, steps through the gap when there is room, and otherwise goes around the shorter outside. `runsFromHtml()` keeps bold, italic, underline, and line breaks from pasted HTML. `syncLineEnds()` writes attached ends back to `x`, `y`, `x2`, and `y2`. `alignNodes()`, `reorderNodes()`, `duplicateNodes()`, and `pasteNodes()` handle layout edits and rewrite attachments only when both ends were copied. Deleting a shape clears those ids and keeps the last coordinates. Paint order is the `nodes` array. The grid and snap toggles are view state, not part of the JSON. Undo stores node snapshots only, not pan or zoom. Storage key `orderly-diagram-v1`. `markUnsaved()` during drags/pans before `save()` completes; same `beforeunload` pattern as failed persistence.
 
 ## Styling (`assets/css/main.css`)
 

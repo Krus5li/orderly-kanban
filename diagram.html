@@ -33,20 +33,60 @@
         <button type="button" class="tool-button" data-tool="select" aria-pressed="true">Select</button>
         <button type="button" class="tool-button" data-tool="pan" aria-pressed="false">Pan</button>
         <button type="button" class="tool-button" data-tool="rect" aria-pressed="false">Rectangle</button>
+        <button type="button" class="tool-button" data-tool="diamond" aria-pressed="false">Diamond</button>
         <button type="button" class="tool-button" data-tool="ellipse" aria-pressed="false">Ellipse</button>
         <button type="button" class="tool-button" data-tool="line" aria-pressed="false">Line</button>
         <button type="button" class="tool-button" data-tool="text" aria-pressed="false">Text</button>
       </div>
-      <p class="diagram-hint">Drag to draw shapes or arrows. Start or end on a shape to attach the arrow. Hold Space and drag to pan. Scroll to zoom. Delete removes the selection.</p>
+      <div class="tool-group" role="group" aria-label="Arrow route">
+        <button type="button" class="tool-button" data-route="straight" aria-pressed="true">Straight</button>
+        <button type="button" class="tool-button" data-route="elbow" aria-pressed="false">Elbow</button>
+        <button type="button" class="tool-button" data-route="auto" aria-pressed="false">Auto</button>
+      </div>
+      <div class="tool-group" role="group" aria-label="History">
+        <button type="button" class="tool-button" id="undo-button" disabled>Undo</button>
+        <button type="button" class="tool-button" id="redo-button" disabled>Redo</button>
+        <button type="button" class="tool-button" id="duplicate-button">Duplicate</button>
+        <button type="button" class="tool-button" id="forward-button">Bring forward</button>
+        <button type="button" class="tool-button" id="back-button">Send back</button>
+        <button type="button" class="tool-button" id="snap-button" aria-pressed="false">Snap</button>
+        <button type="button" class="tool-button" id="grid-button" aria-pressed="false">Grid</button>
+      </div>
+      <div class="tool-group" role="group" aria-label="Align">
+        <button type="button" class="tool-button" data-align="left" disabled>Align left</button>
+        <button type="button" class="tool-button" data-align="center" disabled>Align center</button>
+        <button type="button" class="tool-button" data-align="right" disabled>Align right</button>
+        <button type="button" class="tool-button" data-align="top" disabled>Align top</button>
+        <button type="button" class="tool-button" data-align="middle" disabled>Align middle</button>
+        <button type="button" class="tool-button" data-align="bottom" disabled>Align bottom</button>
+      </div>
+      <div class="tool-group swatches" role="group" aria-label="Fill">
+        <button type="button" class="swatch swatch-default" data-fill="" aria-label="Default fill">Auto</button>
+        <button type="button" class="swatch" data-fill="#f8faff" style="background:#f8faff" aria-label="Fill pale blue"></button>
+        <button type="button" class="swatch" data-fill="#ffe9a8" style="background:#ffe9a8" aria-label="Fill yellow"></button>
+        <button type="button" class="swatch" data-fill="#c9efd4" style="background:#c9efd4" aria-label="Fill green"></button>
+        <button type="button" class="swatch" data-fill="#ebe4ff" style="background:#ebe4ff" aria-label="Fill purple"></button>
+        <button type="button" class="swatch" data-fill="#ffd6de" style="background:#ffd6de" aria-label="Fill red"></button>
+        <button type="button" class="swatch" data-fill="#ffffff" style="background:#ffffff" aria-label="Fill white"></button>
+      </div>
+      <div class="tool-group swatches" role="group" aria-label="Stroke">
+        <button type="button" class="swatch swatch-default" data-stroke="" aria-label="Default stroke">Auto</button>
+        <button type="button" class="swatch swatch-stroke" data-stroke="#5367d9" style="background:#5367d9" aria-label="Stroke blue"></button>
+        <button type="button" class="swatch swatch-stroke" data-stroke="#186a36" style="background:#186a36" aria-label="Stroke green"></button>
+        <button type="button" class="swatch swatch-stroke" data-stroke="#b24752" style="background:#b24752" aria-label="Stroke red"></button>
+        <button type="button" class="swatch swatch-stroke" data-stroke="#202b3c" style="background:#202b3c" aria-label="Stroke ink"></button>
+      </div>
+      <p class="diagram-hint">Drag to draw shapes or arrows. Auto arrows leave the facing sides of the shapes they join. Paste text or an image with Ctrl+V. Grid shows the 16px lines Snap uses. Shift-click or drag a box to select more than one.</p>
     </section>
     <section id="canvas-wrap" class="diagram-canvas-wrap" tabindex="0" aria-label="Diagram canvas">
       <svg id="diagram-svg" class="diagram-svg" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-            <path d="M0,0 L10,5 L0,10 Z" class="arrowhead"></path>
+            <path d="M0,0 L10,5 L0,10 Z" fill="context-stroke" class="arrowhead"></path>
           </marker>
         </defs>
         <rect class="diagram-surface" width="100%" height="100%" fill="transparent"></rect>
+        <g id="grid-group"></g>
         <g id="viewport-group"></g>
         <g id="overlay-group"></g>
       </svg>
@@ -58,7 +98,27 @@
         <h2>Edit text</h2>
         <button type="button" class="icon-button close-dialog" aria-label="Close">×</button>
       </div>
-      <label>Text <textarea name="text" rows="4" autofocus></textarea></label>
+      <div id="rich-tools" class="rich-tools" hidden>
+        <button type="button" class="tool-button" data-mark="bold" aria-label="Bold"><b>B</b></button>
+        <button type="button" class="tool-button" data-mark="italic" aria-label="Italic"><i>I</i></button>
+        <button type="button" class="tool-button" data-mark="underline" aria-label="Underline"><u>U</u></button>
+        <label class="font-size">Size
+          <select id="font-size" aria-label="Font size">
+            <option>12</option>
+            <option selected>14</option>
+            <option>16</option>
+            <option>18</option>
+            <option>20</option>
+            <option>24</option>
+            <option>32</option>
+            <option>40</option>
+            <option>48</option>
+            <option>64</option>
+          </select>
+        </label>
+      </div>
+      <div id="rich-editor" class="rich-editor" contenteditable="true" role="textbox" aria-label="Text" hidden></div>
+      <label id="plain-text-label">Text <textarea name="text" rows="4"></textarea></label>
       <div class="dialog-actions">
         <button type="button" class="secondary close-dialog">Cancel</button>
         <button type="submit">Save</button>
