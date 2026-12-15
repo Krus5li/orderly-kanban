@@ -1,7 +1,11 @@
 # Orderly
 
+#Board View
 <img width="1830" height="877" alt="image" src="https://github.com/user-attachments/assets/a32766aa-28b9-4950-983f-ae02d3678954" />
 
+
+#Diagrams View
+<img width="1855" height="1020" alt="image" src="https://github.com/user-attachments/assets/32dbb4a7-4701-44a6-9b29-0723b8222e58" />
 
 
 A static kanban board for tracking project increment tickets, plus a simple diagram canvas. No server, build step, or account.
